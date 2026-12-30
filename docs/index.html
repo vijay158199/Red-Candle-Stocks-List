@@ -40,11 +40,11 @@ const hit=a=>a.filter(p=>p.red).length,pct=(a,b)=>Math.round(a/b*100);
 const words=r=>`A stock breaks its 20-day high on over 1.5 times normal volume, or rises on over 3 times normal volume. ${r.pos<1?`It closes in the lower ${Math.round(r.pos*100)}% of that day’s range. `:''}Next day it opens ${r.gap?`at least ${r.gap}% above`:'at or above'} the previous close.${r.skipMonday?' Mondays are skipped.':''}`;
 const item=p=>{const li=el('li'),a=el('div'),b=el('div',null,'r');a.append(el('div',p.symbol,'t'),el('div',p.name||p.signals.join(' + '),'s soft'));b.append(el('div','₹'+n(p.minOpen),'t'),el('div',`closed ₹${n(p.prevClose)}, ${pc(p.chg1)}`,'s soft'));li.append(a,b);return li};
 fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{
- const days=D.days,cur=days.find(d=>!d.done),done=days.filter(d=>d.done),R=D.rules[0];
+ const L=D.months.slice(-12).reduce((a,m)=>({n:a.n+m.n,r:a.r+m.red}),{n:0,r:0}),days=D.days,cur=days.find(d=>!d.done),done=days.filter(d=>d.done),R=D.rules[0];
  const age=(Date.now()-loc(D.lastSession))/864e5;let warn=age>5?`Prices are only updated to ${date(D.lastSession)}. ${D.problem||'The daily update may have stopped.'}`:'';
  if(cur){const s=cur.picks.filter(p=>p.strong),o=cur.picks.filter(p=>!p.strong),mon=cur.rule.skipMonday&&loc(cur.tradeDate).getDay()===1;
   $('t').textContent='Watchlist for '+date(cur.tradeDate);
-  $('sub').textContent=mon?'Mondays are skipped: these stocks were no better than average on Mondays.':s.length?`${s.length} strong pick${s.length>1?'s':''}. In testing, about 65 of 100 that passed the opening check closed red.`:'No strong pick today. No trade is also a good result.';
+  $('sub').textContent=mon?'Mondays are skipped: these stocks were no better than average on Mondays.':s.length?`${s.length} strong pick${s.length>1?'s':''}. Over the last 12 months of testing, ${pct(L.r,L.n)} of 100 like these closed red.`:'No strong pick today. No trade is also a good result.';
   if(mon&&!warn)warn='Watch only. Do not trade this list on a Monday.';
   $('how').textContent=s.length?'At 9:08, keep a stock only if it opens at or above the price on the right.':'No stock passed every check.';
   $('strong').replaceChildren(...s.map(item));$('os').textContent=`${o.length} other breakout stocks`;$('other').replaceChildren(...o.map(item));$('od').hidden=!o.length;
@@ -55,7 +55,7 @@ fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(
  $('rtxt').textContent=s.length?`strong picks closed red (${pct(hit(s),s.length)}%).${s.length<100?' Below about 100 picks, luck can move this a lot.':''}`:'No strong pick has finished yet.';
  $('r2').textContent=o.length?`Other breakout stocks: ${hit(o)} of ${o.length} red (${pct(hit(o),o.length)}%).`:'';
  const Y={};D.months.forEach(m=>{const y=Y[m.m.slice(0,4)]??={n:0,r:0};y.n+=m.n;y.r+=m.red});const tn=D.months.reduce((a,m)=>a+m.n,0),tr=D.months.reduce((a,m)=>a+m.red,0);
- $('btxt').textContent=`${n(tr)} of ${n(tn)} picks closed red: ${pct(tr,tn)}%. An ordinary liquid stock that opens up closes red about 57% of the time.`;
+ $('btxt').textContent=`${n(tr)} of ${n(tn)} picks closed red: ${pct(tr,tn)}%. An ordinary liquid stock that opens up closes red about 57% of the time (2022–25).${pct(L.r,L.n)<61?` The last 12 months gave only ${pct(L.r,L.n)}%, so the edge is weak now. Paper trade first.`:''}`;
  const bar=(l,v,t,g)=>{const r=el('div',null,'bar'+(g?' g':'')),b=el('div'),i=el('i');i.style.width=v+'%';b.append(i);r.append(el('span',l),b,el('span',t));return r};
  $('bars').replaceChildren(bar('Ordinary stock',57,'57%',1),...Object.entries(Y).map(([y,v])=>bar(y,v.r/v.n*100,`${pct(v.r,v.n)}% of ${v.n}`)));
  done.slice(0,60).forEach((d,ix)=>{const v=d.picks.filter(p=>p.valid),st=v.filter(p=>p.strong),x=el('details');x.open=!ix;
