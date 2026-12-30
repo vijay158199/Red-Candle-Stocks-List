@@ -176,8 +176,9 @@ def num(x, n=2):
 def main():
     offline = "--offline" in sys.argv
     px = pd.read_csv(PX, parse_dates=["d"], keep_default_na=False)
-    old = pd.concat([pd.read_csv(f, parse_dates=["signalDate", "tradeDate"], keep_default_na=False, na_values=[""])
-                     for f in (SIG, NEW) if f.exists()], ignore_index=True)
+    old = [pd.read_csv(f, parse_dates=["signalDate", "tradeDate"], keep_default_na=False, na_values=[""])
+           for f in (SIG, NEW) if f.exists()]
+    old = pd.concat([x for x in old if len(x)], ignore_index=True)      # an empty file would lose the date type
     base_end = pd.read_csv(SIG, usecols=["signalDate"], parse_dates=["signalDate"]).signalDate.max()
     live = json.loads(LIVE.read_text()) if LIVE.exists() else []
     names, problem = load_names(), ""
