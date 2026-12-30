@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Red candle stocks</title>
+<meta name="description" content="Daily list of NSE stocks likely to print a red day candle, with results and a self-tuning rule.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#c81e12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1v14' stroke='%23c81e12' stroke-width='1.5'/%3E%3Cpath d='M4.5 4h7v8h-7z' fill='%23c81e12'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16191c);--ink:light-dark(#111416,#f1f3f4);--soft:light-dark(#525b62,#a9b3ba);--line:light-dark(#d5dbe0,#363d43);--panel:light-dark(#e6eaed,#20252a);--red:#c81e12;--redt:light-dark(#c01c10,#ff7a6e);--grn:light-dark(#0b6b3a,#5ccf92)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,.big,.t{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.08}h1{font-size:34px}h2{font-size:26px}.t{font-weight:700;font-size:18px;line-height:1.4}p{margin:0;max-width:68ch}
+.w{max-width:1080px;margin:auto;padding:28px 16px}.soft{color:var(--soft)}.s{font-size:14px}
+header{background:var(--red);color:#fff}header .w{padding-block:24px;display:grid;gap:8px}
+nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:#fff;min-height:44px;display:flex;align-items:center}
+.warn{background:var(--panel);padding:12px 14px;margin-bottom:14px;font-weight:600}
+ul{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));column-gap:32px}
+li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:12px 0;border-bottom:1px solid var(--line)}.r{text-align:right}
+.score{background:var(--panel)}.big{font-size:52px;font-weight:700}
+.bar{display:grid;grid-template-columns:118px 1fr 96px;gap:10px;align-items:center;font-size:14px;margin-top:8px}.bar i{display:block;height:18px;background:var(--red)}.bar.g i{background:var(--soft)}.bar span:last-child{text-align:right;font-weight:600}
+details{border-bottom:1px solid var(--line)}summary{min-height:48px;padding:12px 0;cursor:pointer;font-weight:600}:focus-visible{outline:3px solid var(--redt);outline-offset:2px}
+td:last-child{white-space:nowrap}.x{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px}td,th{padding:7px 8px 7px 0;text-align:left;border-top:1px solid var(--line)}td:nth-child(n+3),th:nth-child(n+3){text-align:right}.red{color:var(--redt);font-weight:600}.green{color:var(--grn);font-weight:600}
+section>.w>*+*{margin-top:12px}
+</style></head><body>
+<header><div class="w"><h1 id="t">Red candle stocks</h1><p id="sub">Loading…</p><nav><a href="#score">Score</a><a href="#results">Daily results</a><a href="#rule">Rule</a></nav></div></header>
+<main>
+<section><div class="w"><p id="warn" class="warn" hidden></p><h2 id="sh">Strong picks</h2><p id="how"></p><ul id="strong"></ul>
+<details id="od"><summary id="os"></summary><p class="soft s">These broke out too, but closed near the day’s high, so a red candle is less likely. They must open at or above the price shown.</p><ul id="other"></ul></details></div></section>
+<section class="score" id="score"><div class="w"><h2>Live score</h2><div class="big" id="rate">–</div><p id="rtxt"></p><p class="soft" id="r2"></p>
+<h2 style="margin-top:28px">Tested on past years</h2><p id="btxt"></p><div id="bars"></div><p class="s soft">Each month was traded with a rule chosen only from the 24 months before it, on official NSE prices.</p></div></section>
+<section id="results"><div class="w"><h2>Daily results</h2><div id="days"></div></div></section>
+<section id="rule"><div class="w"><h2>Rule in use</h2><p id="now"></p><p class="soft">At the start of each month the site compares 18 versions of this rule on the last 24 months of results and keeps the best one. It changes only when the evidence does.</p><details><summary>Rule changes</summary><div id="rules" class="s" style="padding-bottom:14px"></div></details>
+<p class="s soft">A red candle means the close is below that day’s open. Only stocks with average daily turnover above ₹50 crore are used. Entry in the test is the opening price, which is hard to get exactly, and some of these stocks cannot be shorted. This is research, not financial advice.</p><p class="s soft" id="upd"></p></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const M='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),W='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+const loc=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},date=s=>{const d=loc(s);return `${W[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}`};
+const n=x=>typeof x==='number'?x.toLocaleString('en-IN',{maximumFractionDigits:2}):'–',pc=x=>typeof x==='number'?(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(2)+'%':'–';
+const hit=a=>a.filter(p=>p.red).length,pct=(a,b)=>Math.round(a/b*100);
+const words=r=>`A stock breaks its 20-day high on over 1.5 times normal volume, or rises on over 3 times normal volume. ${r.pos<1?`It closes in the lower ${Math.round(r.pos*100)}% of that day’s range. `:''}Next day it opens ${r.gap?`at least ${r.gap}% above`:'at or above'} the previous close.${r.skipMonday?' Mondays are skipped.':''}`;
+const item=p=>{const li=el('li'),a=el('div'),b=el('div',null,'r');a.append(el('div',p.symbol,'t'),el('div',p.name||p.signals.join(' + '),'s soft'));b.append(el('div','₹'+n(p.minOpen),'t'),el('div',`closed ₹${n(p.prevClose)}, ${pc(p.chg1)}`,'s soft'));li.append(a,b);return li};
+fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(D=>{
+ const days=D.days,cur=days.find(d=>!d.done),done=days.filter(d=>d.done),R=D.rules[0];
+ const age=(Date.now()-loc(D.lastSession))/864e5;let warn=age>5?`Prices are only updated to ${date(D.lastSession)}. ${D.problem||'The daily update may have stopped.'}`:'';
+ if(cur){const s=cur.picks.filter(p=>p.strong),o=cur.picks.filter(p=>!p.strong),mon=cur.rule.skipMonday&&loc(cur.tradeDate).getDay()===1;
+  $('t').textContent='Watchlist for '+date(cur.tradeDate);
+  $('sub').textContent=mon?'Mondays are skipped: these stocks were no better than average on Mondays.':s.length?`${s.length} strong pick${s.length>1?'s':''}. In testing, about 65 of 100 that passed the opening check closed red.`:'No strong pick today. No trade is also a good result.';
+  if(mon&&!warn)warn='Watch only. Do not trade this list on a Monday.';
+  $('how').textContent=s.length?'At 9:08, keep a stock only if it opens at or above the price on the right.':'No stock passed every check.';
+  $('strong').replaceChildren(...s.map(item));$('os').textContent=`${o.length} other breakout stocks`;$('other').replaceChildren(...o.map(item));$('od').hidden=!o.length;
+ }else{$('sub').textContent='The next list appears after the evening update.';$('sh').hidden=true;$('od').hidden=true}
+ $('warn').hidden=!warn;$('warn').textContent=warn;
+ const ps=done.flatMap(d=>d.picks).filter(p=>p.valid&&typeof p.red==='boolean'),s=ps.filter(p=>p.strong),o=ps.filter(p=>!p.strong);
+ $('rate').textContent=s.length?`${hit(s)} of ${s.length}`:'–';
+ $('rtxt').textContent=s.length?`strong picks closed red (${pct(hit(s),s.length)}%).${s.length<100?' Below about 100 picks, luck can move this a lot.':''}`:'No strong pick has finished yet.';
+ $('r2').textContent=o.length?`Other breakout stocks: ${hit(o)} of ${o.length} red (${pct(hit(o),o.length)}%).`:'';
+ const Y={};D.months.forEach(m=>{const y=Y[m.m.slice(0,4)]??={n:0,r:0};y.n+=m.n;y.r+=m.red});const tn=D.months.reduce((a,m)=>a+m.n,0),tr=D.months.reduce((a,m)=>a+m.red,0);
+ $('btxt').textContent=`${n(tr)} of ${n(tn)} picks closed red: ${pct(tr,tn)}%. An ordinary liquid stock that opens up closes red about 57% of the time.`;
+ const bar=(l,v,t,g)=>{const r=el('div',null,'bar'+(g?' g':'')),b=el('div'),i=el('i');i.style.width=v+'%';b.append(i);r.append(el('span',l),b,el('span',t));return r};
+ $('bars').replaceChildren(bar('Ordinary stock',57,'57%',1),...Object.entries(Y).map(([y,v])=>bar(y,v.r/v.n*100,`${pct(v.r,v.n)}% of ${v.n}`)));
+ done.slice(0,60).forEach((d,ix)=>{const v=d.picks.filter(p=>p.valid),st=v.filter(p=>p.strong),x=el('details');x.open=!ix;
+  x.append(el('summary',`${date(d.tradeDate)}: ${st.length?`${hit(st)} of ${st.length} strong picks red`:'no valid strong pick'}${v.length>st.length?`, ${hit(v)} of ${v.length} in all`:''}`));
+  const t=el('table'),h=el('tr'),w=el('div',null,'x');['Stock','Opening','Open','Close','Candle'].forEach(z=>h.append(el('th',z)));t.append(h);
+  [...d.picks].sort((a,b)=>(b.valid?2:0)+(b.strong?1:0)-(a.valid?2:0)-(a.strong?1:0)).forEach(p=>{const r=el('tr');r.append(el('td',p.symbol+(p.strong?' (strong)':'')),el('td',p.valid?'Valid':p.valid===false?'Dropped':'–'),el('td',n(p.open)),el('td',n(p.close)),el('td',p.red===true?'Red':p.red===false?'Not red':'–',p.red===true?'red':p.red===false?'green':''));t.append(r)});
+  w.append(t);x.append(w);$('days').append(x)});
+ if(!done.length)$('days').append(el('p','Results appear after the first finished day.','soft'));
+ $('now').textContent=words(R);$('rules').replaceChildren(...D.rules.map(r=>{const [y,m]=r.from.split('-');const p=el('p',`From ${M[m-1]} ${y}: ${r.gap?`open at least ${r.gap}% up`:'open at or above close'}, ${r.pos<1?`close in lower ${Math.round(r.pos*100)}% of range`:'any close'}, ${r.skipMonday?'no Mondays':'all days'}.`);p.style.paddingBlock='6px';return p}));
+ $('upd').textContent=`Last update ${D.updated} India time. Prices up to ${date(D.lastSession)}.`;
+}).catch(()=>{$('sub').textContent='The list could not be loaded. Refresh the page in a minute.'});
+}</script></body></html>
